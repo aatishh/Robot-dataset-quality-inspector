@@ -26,6 +26,7 @@ class Finding:
     field: str
     observed_value: str
     message: str
+    row: int | None = None  # source row, used for counting and not saved in the CSV
 
 
 @dataclass
@@ -35,9 +36,9 @@ class ValidationResult:
     skipped: list[str]
 
 
-def make_finding(rule_id, field, observed_value, message, episode=None, frame=None) -> Finding:
+def make_finding(rule_id, field, observed_value, message, episode=None, frame=None, row=None) -> Finding:
     severity = "warning" if rule_id in WARNING_RULES else "error"
-    return Finding(episode, frame, rule_id, severity, field, str(observed_value), message)
+    return Finding(episode, frame, rule_id, severity, field, str(observed_value), message, row)
 
 
 # Helpers for single values
@@ -136,7 +137,9 @@ def check_index_numbers(table: pd.DataFrame, rows: pd.DataFrame) -> list[Finding
             problem = index_problem(value)
             if problem:
                 message = f"Row {row.Index}: {column} {problem}. This row is left out of R03, R04 and R05."
-                findings.append(make_finding("R02", column, show(value), message, row.episode, row.frame))
+                findings.append(
+                    make_finding("R02", column, show(value), message, row.episode, row.frame, row.Index)
+                )
     return findings
 
 
@@ -148,7 +151,9 @@ def check_repeated_frames(usable: pd.DataFrame) -> list[Finding]:
     for row in extra_copies.itertuples():
         count = copies[row.Index]
         message = f"Row {row.Index}: extra copy. {count} rows share frame {row.frame} in episode {row.episode}."
-        findings.append(make_finding("R03", "frame_index", f"{count} rows", message, row.episode, row.frame))
+        findings.append(
+            make_finding("R03", "frame_index", f"{count} rows", message, row.episode, row.frame, row.Index)
+        )
     return findings
 
 
@@ -156,12 +161,16 @@ def check_frame_gaps(first_copies: pd.DataFrame) -> list[Finding]:
     """R04"""
     findings = []
     for episode, group in first_copies.groupby("episode"):
-        for earlier, later in pairwise(group["frame"].tolist()):
-            absent = later - earlier - 1
+        for earlier, later in pairwise(group.itertuples()):
+            absent = later.frame - earlier.frame - 1
             if absent > 0:
-                message = f"Frame {earlier} is followed by frame {later}. Frame numbers absent between them: {absent}."
+                message = (
+                    f"Frame {earlier.frame} is followed by frame {later.frame}. "
+                    f"Frame numbers absent between them: {absent}."
+                )
+                observed = f"{earlier.frame} to {later.frame}"
                 findings.append(
-                    make_finding("R04", "frame_index", f"{earlier} to {later}", message, episode, later)
+                    make_finding("R04", "frame_index", observed, message, episode, later.frame, later.Index)
                 )
     return findings
 
@@ -172,7 +181,9 @@ def check_invalid_timestamps(usable: pd.DataFrame) -> list[Finding]:
     for row in usable[~np.isfinite(usable["time"])].itertuples():
         problem = "is empty" if is_empty(row.timestamp) else "is not a real number"
         message = f"Row {row.Index}: timestamp {problem}. It is left out of the timing comparison."
-        findings.append(make_finding("R05", "timestamp", show(row.timestamp), message, row.episode, row.frame))
+        findings.append(
+            make_finding("R05", "timestamp", show(row.timestamp), message, row.episode, row.frame, row.Index)
+        )
     return findings
 
 
@@ -191,7 +202,7 @@ def check_timing(first_copies: pd.DataFrame, fps: float, tolerance: float) -> li
                     f"expected {expected:.6g} s (tolerance {tolerance} s)."
                 )
                 findings.append(
-                    make_finding("R05", "timestamp", f"{actual:.6g} s", message, episode, later.frame)
+                    make_finding("R05", "timestamp", f"{actual:.6g} s", message, episode, later.frame, later.Index)
                 )
     return findings
 
@@ -205,7 +216,9 @@ def check_vectors(
         problems = vector_problems(cell, expected_length)
         if problems:
             message = f"Row {row.Index}: {column} {' and '.join(problems)}."
-            findings.append(make_finding(rule_id, column, show(cell), message, row.episode, row.frame))
+            findings.append(
+                make_finding(rule_id, column, show(cell), message, row.episode, row.frame, row.Index)
+            )
     return findings
 
 
@@ -238,11 +251,8 @@ def check_outliers(
                 f"Row {row}: {name} is unusual but valid. MAD score {score:.2f} is above {cutoff} "
                 f"(dataset median {median:.6g}, MAD {mad:.6g})."
             )
-            findings.append(
-                make_finding(
-                    "R08", name, f"{values[row]:.6g}", message, rows.at[row, "episode"], rows.at[row, "frame"]
-                )
-            )
+            episode, frame = rows.at[row, "episode"], rows.at[row, "frame"]
+            findings.append(make_finding("R08", name, f"{values[row]:.6g}", message, episode, frame, row))
     return findings, skipped
 
 
