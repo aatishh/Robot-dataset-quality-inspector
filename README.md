@@ -5,9 +5,10 @@ datasets before they are used for machine learning or imitation learning.
 
 ## Status
 
-Only the first stage (RDQI-001A) is done: project setup, data download and a
-script that prints basic facts about the dataset. The quality checks, reports,
-command line tool, tests and dashboard are not built yet.
+Done: project setup, data download, a script that prints basic facts about the
+dataset (RDQI-001A), and the loading code and quality checks R01 to R08 with
+tests (RDQI-001B). The reports, command line tool and dashboard are not built
+yet, so the checks can only be used from Python code for now.
 
 ## Install
 
@@ -42,6 +43,14 @@ The data files are not stored in git.
 
 ```sh
 python -m src.inspect_data
+```
+
+## Run the tests
+
+The tests use small made up data, so the download is not needed for them.
+
+```sh
+python -m pytest -q
 ```
 
 ## Dataset credit
