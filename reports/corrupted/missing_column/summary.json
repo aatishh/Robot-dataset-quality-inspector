@@ -1,0 +1,43 @@
+{
+  "rows_scanned": 25650,
+  "unique_episodes": 206,
+  "findings_by_rule": {
+    "R01": 1,
+    "R02": 0,
+    "R03": 0,
+    "R04": 0,
+    "R05": 0,
+    "R06": 0,
+    "R07": 0,
+    "R08": 0
+  },
+  "findings_by_severity": {
+    "error": 1,
+    "warning": 0
+  },
+  "unique_affected_frames": 0,
+  "validation_scope": {
+    "rules_run": [
+      "R01"
+    ],
+    "skipped": [
+      "R02 to R08 did not run because a required column is missing."
+    ],
+    "settings": {
+      "input": "data/corrupted/pusht_missing_action.parquet",
+      "metadata": "data/raw/info.json",
+      "time_tolerance_seconds": 0.02,
+      "mad_cutoff": 3.5,
+      "fps": 10.0,
+      "state_length": 2,
+      "action_length": 2
+    },
+    "not_checked": [
+      "Video and camera images",
+      "Columns other than the five required ones",
+      "Frames absent before the first or after the last frame found in an episode",
+      "Small timing errors that stay within the tolerance but add up over an episode",
+      "Row and episode totals written in the metadata"
+    ]
+  }
+}

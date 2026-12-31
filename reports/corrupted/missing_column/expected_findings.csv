@@ -1,0 +1,2 @@
+rule_id,episode_index,frame_index,field,change_made
+R01,,,action,action column removed

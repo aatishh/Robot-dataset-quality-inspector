@@ -1,0 +1,48 @@
+{
+  "rows_scanned": 25649,
+  "unique_episodes": 206,
+  "findings_by_rule": {
+    "R01": 0,
+    "R02": 5,
+    "R03": 2,
+    "R04": 7,
+    "R05": 5,
+    "R06": 4,
+    "R07": 4,
+    "R08": 3
+  },
+  "findings_by_severity": {
+    "error": 27,
+    "warning": 3
+  },
+  "unique_affected_frames": 26,
+  "validation_scope": {
+    "rules_run": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08"
+    ],
+    "skipped": [],
+    "settings": {
+      "input": "data/corrupted/pusht_corrupted.parquet",
+      "metadata": "data/raw/info.json",
+      "time_tolerance_seconds": 0.02,
+      "mad_cutoff": 3.5,
+      "fps": 10.0,
+      "state_length": 2,
+      "action_length": 2
+    },
+    "not_checked": [
+      "Video and camera images",
+      "Columns other than the five required ones",
+      "Frames absent before the first or after the last frame found in an episode",
+      "Small timing errors that stay within the tolerance but add up over an episode",
+      "Row and episode totals written in the metadata"
+    ]
+  }
+}

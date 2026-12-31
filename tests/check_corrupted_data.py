@@ -70,9 +70,6 @@ def add_problems(table: pd.DataFrame) -> pd.DataFrame:
     def row_of(episode, frame):
         return table.index[(table["episode_index"] == episode) & (table["frame_index"] == frame)][0]
 
-    def numbers(*values):
-        return np.array(values, dtype="float32")
-
     changes = [
         (row_of(1, 10), "frame_index", np.nan),
         (row_of(1, 20), "frame_index", -1),
@@ -82,16 +79,16 @@ def add_problems(table: pd.DataFrame) -> pd.DataFrame:
         (row_of(7, 10), "timestamp", 1.05),
         (row_of(8, 10), "timestamp", np.nan),
         (row_of(8, 20), "timestamp", np.inf),
-        (row_of(9, 10), "observation.state", numbers(200)),
-        (row_of(9, 20), "observation.state", numbers(np.nan, 200)),
+        (row_of(9, 10), "observation.state", [200]),
+        (row_of(9, 20), "observation.state", [np.nan, 200]),
         (row_of(9, 30), "observation.state", None),
-        (row_of(10, 10), "action", numbers(200, 200, 200)),
-        (row_of(10, 20), "action", numbers(200, np.inf)),
+        (row_of(10, 10), "action", [200, 200, 200]),
+        (row_of(10, 20), "action", [200, np.inf]),
         (row_of(10, 30), "action", None),
-        (row_of(11, 10), "observation.state", numbers(100000, 200)),
-        (row_of(11, 20), "action", numbers(100000, 100000)),
-        (row_of(12, 10), "observation.state", numbers(np.nan, 200)),
-        (row_of(12, 10), "action", numbers(200)),
+        (row_of(11, 10), "observation.state", [100000, 200]),
+        (row_of(11, 20), "action", [100000, 100000]),
+        (row_of(12, 10), "observation.state", [np.nan, 200]),
+        (row_of(12, 10), "action", [200]),
     ]
     repeated = table.loc[[row_of(4, 10)] * 2]
     removed = [row_of(5, 10), row_of(6, 10), row_of(6, 11)]
@@ -113,8 +110,9 @@ def save_expected(expected: list, folder: Path) -> None:
 
 
 def run_tool(data: Path, folder: Path) -> int:
-    command = ["-m", "src.cli", "--input", data, "--metadata", RAW_METADATA, "--output-dir", folder]
-    return subprocess.run([sys.executable, *map(str, command)], cwd=PROJECT, stdout=subprocess.DEVNULL).returncode
+    data, metadata, folder = (str(path.relative_to(PROJECT)) for path in (data, RAW_METADATA, folder))
+    command = ["-m", "src.cli", "--input", data, "--metadata", metadata, "--output-dir", folder]
+    return subprocess.run([sys.executable, *command], cwd=PROJECT, stdout=subprocess.DEVNULL).returncode
 
 
 def compare(title: str, expected: list, folder: Path, numbers: list) -> bool:

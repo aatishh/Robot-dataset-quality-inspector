@@ -1,0 +1,31 @@
+rule_id,episode_index,frame_index,field,change_made
+R02,1,,frame_index,frame 10 made empty
+R04,1,11,frame_index,follows from the empty frame number
+R02,1,,frame_index,frame 20 made negative
+R04,1,21,frame_index,follows from the negative frame number
+R02,2,,frame_index,frame 10 changed to 10.5
+R04,2,11,frame_index,follows from the decimal frame number
+R02,2,,frame_index,frame 20 changed to 1e20
+R04,2,21,frame_index,follows from the very large frame number
+R02,,10,episode_index,episode number of episode 3 frame 10 made negative
+R04,3,11,frame_index,follows from the negative episode number
+R03,4,10,frame_index,first extra copy of frame 10
+R03,4,10,frame_index,second extra copy of frame 10
+R04,5,11,frame_index,"frame 10 removed, time still correct"
+R04,6,12,frame_index,frames 10 and 11 removed
+R05,6,12,timestamp,later times moved 0.2 s earlier to hide the gap
+R05,7,10,timestamp,time of frame 10 moved 0.05 s later
+R05,7,11,timestamp,"same change, seen from the next frame"
+R05,8,10,timestamp,time made empty
+R05,8,20,timestamp,time made infinite
+R06,9,10,observation.state,one value instead of two
+R06,9,20,observation.state,NaN inside the list
+R06,9,30,observation.state,cell made empty
+R07,10,10,action,three values instead of two
+R07,10,20,action,infinite value inside the list
+R07,10,30,action,cell made empty
+R08,11,10,observation.state[0],first number changed to 100000
+R08,11,20,action[0],both numbers changed to 100000
+R08,11,20,action[1],both numbers changed to 100000
+R06,12,10,observation.state,"NaN, in the same frame as the next line"
+R07,12,10,action,"one value, in the same frame as the line above"

@@ -1,0 +1,31 @@
+episode_index,frame_index,rule_id,severity,field,observed_value,message
+,10,R02,error,episode_index,-1,"Row 430: episode_index is negative. This row is left out of R03, R04 and R05."
+1,,R02,error,frame_index,empty,"Row 171: frame_index is empty. This row is left out of R03, R04 and R05."
+1,,R02,error,frame_index,-1.0,"Row 181: frame_index is negative. This row is left out of R03, R04 and R05."
+2,,R02,error,frame_index,10.5,"Row 289: frame_index is not a whole number. This row is left out of R03, R04 and R05."
+2,,R02,error,frame_index,1e+20,"Row 299: frame_index is too large. This row is left out of R03, R04 and R05."
+4,10,R03,error,frame_index,3 rows,Row 590: extra copy. 3 rows share frame 10 in episode 4.
+4,10,R03,error,frame_index,3 rows,Row 591: extra copy. 3 rows share frame 10 in episode 4.
+1,11,R04,error,frame_index,9 to 11,Frame 9 is followed by frame 11. Frame numbers absent between them: 1.
+1,21,R04,error,frame_index,19 to 21,Frame 19 is followed by frame 21. Frame numbers absent between them: 1.
+2,11,R04,error,frame_index,9 to 11,Frame 9 is followed by frame 11. Frame numbers absent between them: 1.
+2,21,R04,error,frame_index,19 to 21,Frame 19 is followed by frame 21. Frame numbers absent between them: 1.
+3,11,R04,error,frame_index,9 to 11,Frame 9 is followed by frame 11. Frame numbers absent between them: 1.
+5,11,R04,error,frame_index,9 to 11,Frame 9 is followed by frame 11. Frame numbers absent between them: 1.
+6,12,R04,error,frame_index,9 to 12,Frame 9 is followed by frame 12. Frame numbers absent between them: 2.
+8,10,R05,error,timestamp,empty,Row 1142: timestamp is empty. It is left out of the timing comparison.
+8,20,R05,error,timestamp,inf,Row 1152: timestamp is not a real number. It is left out of the timing comparison.
+6,12,R05,error,timestamp,0.1 s,"Frame 9 to frame 12 took 0.1 s, expected 0.3 s (tolerance 0.02 s)."
+7,10,R05,error,timestamp,0.15 s,"Frame 9 to frame 10 took 0.15 s, expected 0.1 s (tolerance 0.02 s)."
+7,11,R05,error,timestamp,0.0500001 s,"Frame 10 to frame 11 took 0.0500001 s, expected 0.1 s (tolerance 0.02 s)."
+9,10,R06,error,observation.state,[200.0],"Row 1222: observation.state has length 1, expected 2."
+9,20,R06,error,observation.state,"[nan, 200.0]",Row 1232: observation.state has a missing or invalid number at position [0].
+9,30,R06,error,observation.state,empty,Row 1242: observation.state is empty.
+12,10,R06,error,observation.state,"[nan, 200.0]",Row 1693: observation.state has a missing or invalid number at position [0].
+10,10,R07,error,action,"[200.0, 200.0, 200.0]","Row 1356: action has length 3, expected 2."
+10,20,R07,error,action,"[200.0, inf]",Row 1366: action has a missing or invalid number at position [1].
+10,30,R07,error,action,empty,Row 1376: action is empty.
+12,10,R07,error,action,[200.0],"Row 1693: action has length 1, expected 2."
+11,10,R08,warning,observation.state[0],100000,"Row 1544: observation.state[0] is unusual but valid. MAD score 835.75 is above 3.5 (dataset median 226.261, MAD 80.5236)."
+11,20,R08,warning,action[0],100000,"Row 1554: action[0] is unusual but valid. MAD score 846.51 is above 3.5 (dataset median 225.5, MAD 79.5)."
+11,20,R08,warning,action[1],100000,"Row 1554: action[1] is unusual but valid. MAD score 908.77 is above 3.5 (dataset median 298, MAD 74)."

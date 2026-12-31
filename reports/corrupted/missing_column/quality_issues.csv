@@ -1,0 +1,2 @@
+episode_index,frame_index,rule_id,severity,field,observed_value,message
+,,R01,error,action,missing,"Required column ""action"" is missing. Add it or rename the matching column, then run again."
