@@ -1,19 +1,36 @@
 # Robot Dataset Quality Inspector (RDQI)
 
-A Python tool to find integrity and quality problems in robot demonstration
-datasets before they are used for machine learning or imitation learning.
+RDQI is a Python tool that finds integrity and quality problems in robot
+demonstration datasets before they are used for machine learning or imitation
+learning. It checks the data with eight rules, saves a CSV and a JSON report, and
+shows the saved reports in a dashboard. It never changes the source data.
 
-## Status
+![Dashboard with the report on the real dataset](docs/dashboard-real.png)
 
-Done: setup and dataset overview (RDQI-001A), quality checks R01 to R08
-(RDQI-001B), and the command with its two reports (RDQI-001C). The dashboard is
-not built yet.
+## How it is organised
+
+| Path | What it does |
+|---|---|
+| `src/loader.py` | Reads the dataset and its metadata |
+| `src/validators.py` | Rules R01 to R08 |
+| `src/report.py` | Saves the two reports and reads them back |
+| `src/cli.py` | The command |
+| `src/inspect_data.py` | Prints basic facts about the dataset |
+| `app.py` | The dashboard |
+| `tests` | Automatic tests, and the check on data with known problems |
+| `data/raw` | The downloaded dataset (not in git) |
+| `data/corrupted` | Copies with problems added on purpose (not in git) |
+| `reports` | The saved reports |
+| `docs` | The screenshots in this file |
 
 ## Install
 
-You need Python 3.12 or newer. Tested with Python 3.14.0 on macOS (Apple silicon).
-Run every command from this project folder. If your Python has another name, such
-as `python3.14`, use that name in the first command.
+You need Python 3.12 or newer. Check yours with `python3 --version`. If it is older,
+such as the Python that comes with a Mac, install a newer one and use its name, such
+as `python3.14`, in the first command. Tested with Python 3.14.0 on macOS (Apple
+silicon).
+
+Run every command in this file from the project folder.
 
 ```sh
 python3 -m venv .venv
@@ -22,12 +39,15 @@ python -m pip install -r requirements.txt
 ```
 
 If the first command fails with an `ensurepip` error, your Python may be a shortcut
-to another location (this happens with some `uv` installs). Use its real path:
+to another location (this happens with some `uv` installs). Use its real path, then
+continue with the second command:
 
 ```sh
 rm -rf .venv
 "$(python3.14 -c 'import os, sys; print(os.path.realpath(sys.executable))')" -m venv .venv
 ```
+
+In a new terminal, run `source .venv/bin/activate` again before the other commands.
 
 ## Download the data
 
@@ -36,9 +56,7 @@ curl -fL -o data/raw/pusht.parquet https://huggingface.co/datasets/lerobot/pusht
 curl -fL -o data/raw/info.json https://huggingface.co/datasets/lerobot/pusht/raw/main/meta/info.json
 ```
 
-The data files are not stored in git.
-
-## Look at the dataset
+To print basic facts about the dataset:
 
 ```sh
 python -m src.inspect_data
@@ -57,6 +75,9 @@ This prints a short summary and saves two files in the output folder:
 - `summary.json` has the totals, the rules that ran, anything skipped and why, the
   settings used, and what was not checked.
 
+The two files always belong together. If either one cannot be saved, both old
+reports are kept.
+
 Optional settings:
 
 | Setting | Default | Meaning |
@@ -64,7 +85,9 @@ Optional settings:
 | `--time-tolerance` | 0.02 | Allowed timing difference between frames in seconds, zero or more |
 | `--mad-cutoff` | 3.5 | A higher MAD score gives a warning, must be above zero |
 
-Exit codes (type `echo $?` right after the command to see it):
+### Exit codes
+
+Type `echo $?` right after the command to see its exit code.
 
 | Code | Meaning |
 |---|---|
@@ -72,7 +95,7 @@ Exit codes (type `echo $?` right after the command to see it):
 | 1 | At least one error found, including a missing required column. Both reports are created. |
 | 2 | The run failed: a file, the metadata or a setting cannot be used, or something unexpected happened. The message says whether a new report was created. |
 
-### What the checks look for
+### Rules
 
 | Rule | Severity | What it reports |
 |---|---|---|
@@ -85,29 +108,39 @@ Exit codes (type `echo $?` right after the command to see it):
 | R07 | error | `action` has the wrong length, or missing or invalid values |
 | R08 | warning | A number far from the dataset median. It is unusual, not proven wrong. |
 
+The frame rate and the list lengths come from `info.json`. R08 uses the score
+`0.6745 x distance from the median / MAD`, where MAD is the median of all those
+distances. If MAD is zero, that number is skipped and the report says so.
+
 Row numbers in the messages start at 0. One frame with several findings counts as
 one affected frame.
 
-### Limits
-
-- A small delay on every frame can stay within the tolerance and add up without
-  being flagged. For example, 0.01 seconds extra on each of 160 steps makes an
-  episode 1.6 seconds too long, with no finding.
-- Negative timestamps are not flagged if the time between frames is correct.
-- A time tolerance of exactly 0 also flags tiny rounding differences from the way
-  decimal numbers are stored.
-- Video is not downloaded or checked.
-
 ## Check the tool on data with known problems
 
-This copies the real dataset, adds known problems to the copy, runs the command and
+This copies the real dataset, adds known problems to the copies, runs the command and
 shows expected against found for every rule. It never changes `data/raw`.
 
 ```sh
 python tests/check_corrupted_data.py
 ```
 
-The copies go to `data/corrupted` and the reports to `reports/corrupted`.
+The copies go to `data/corrupted` and the reports to `reports/corrupted`. The dashboard
+needs these copies for the plots of the corrupted reports.
+
+## Open the dashboard
+
+```sh
+streamlit run app.py
+```
+
+Your browser opens http://localhost:8501. Only your own computer can open the page.
+Press Ctrl+C in the terminal to stop it.
+
+The dashboard shows saved reports and does not run the checks. Choose the real, the
+corrupted or the missing column report at the top. The filters change only the table.
+The plots leave a gap where a value cannot be drawn and say how many were left out.
+
+![Dashboard with the report on the corrupted copy](docs/dashboard-corrupted.png)
 
 ## Run the tests
 
@@ -117,10 +150,40 @@ The tests use small made up data, so the download is not needed for them.
 python -m pytest -q
 ```
 
+## Results
+
+With the default settings:
+
+| Data | Rows | Episodes | Errors | Warnings | Exit code |
+|---|---|---|---|---|---|
+| Real PushT dataset | 25,650 | 206 | 0 | 0 | 0 |
+| Copy with problems added on purpose | 25,649 | 206 | 27 | 3 | 1 |
+| Copy without the `action` column | 25,650 | 206 | 1 | 0 | 1 |
+
+The expected findings for the copies were written down before the command existed. All
+31 were found, with the right episode, frame and field, and nothing else was reported.
+
+No findings means that these rules found nothing. It does not prove that the dataset
+is perfect.
+
+## Limits
+
+- Video is not downloaded or checked.
+- A small delay on every frame can stay within the tolerance and add up without
+  being flagged. For example, 0.01 seconds extra on each of 160 steps makes an
+  episode 1.6 seconds too long, with no finding.
+- Frames absent before the first or after the last frame of an episode are not noticed.
+- Negative timestamps are not flagged if the time between frames is correct.
+- A time tolerance of exactly 0 also flags tiny rounding differences from the way
+  decimal numbers are stored.
+- `action` and `observation.state` must be flat lists, with a shape such as `[2]`.
+- The dashboard shows the three reports in this project, not any report you choose.
+
 ## Dataset credit
 
-PushT, published by LeRobot at https://huggingface.co/datasets/lerobot/pusht
-(MIT license, as stated on the dataset page).
+PushT, published by LeRobot at https://huggingface.co/datasets/lerobot/pusht under the
+MIT license, as stated on the dataset page. The dataset is not included here.
 
 - Original project: https://diffusion-policy.cs.columbia.edu/
-- Paper: https://arxiv.org/abs/2303.04137v5
+- Paper: Chi et al., "Diffusion Policy: Visuomotor Policy Learning via Action
+  Diffusion", https://arxiv.org/abs/2303.04137v5
