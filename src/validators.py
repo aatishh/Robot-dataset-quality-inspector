@@ -11,6 +11,7 @@ import pandas as pd
 REQUIRED_COLUMNS = ["episode_index", "frame_index", "timestamp", "observation.state", "action"]
 ALL_RULES = ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08"]
 WARNING_RULES = ["R08"]
+MAX_INDEX = 2**63 - 1  # the largest whole number a 64-bit column can hold
 DEFAULT_TIME_TOLERANCE = 0.02  # seconds
 DEFAULT_MAD_CUTOFF = 3.5
 MAD_SCALE = 0.6745  # makes a MAD score comparable to a number of standard deviations
@@ -69,6 +70,8 @@ def index_problem(value) -> str | None:
         return "is negative"
     if not number.is_integer():
         return "is not a whole number"
+    if int(value) > MAX_INDEX:
+        return "is too large"
     return None
 
 

@@ -5,7 +5,7 @@ import math
 import pandas as pd
 import pytest
 
-from src.validators import REQUIRED_COLUMNS, validate
+from src.validators import MAX_INDEX, REQUIRED_COLUMNS, validate
 
 
 def make_episode(frames, times, episode=0):
@@ -110,6 +110,8 @@ def test_each_missing_column_gets_its_own_finding():
         (1.5, "is not a whole number"),
         (math.inf, "is not a whole number"),
         ("2", "is not a number"),
+        (1e20, "is too large"),
+        (MAX_INDEX + 1, "is too large"),
     ],
 )
 def test_invalid_index_number(column, value, problem):
@@ -122,6 +124,10 @@ def test_invalid_index_number(column, value, problem):
 
 def test_whole_numbers_stored_as_decimals_are_valid():
     assert run(make_episode([0.0, 1.0, 2.0], [0.0, 0.1, 0.2])).findings == []
+
+
+def test_largest_allowed_episode_number_is_valid():
+    assert run(clean_episode(episode=MAX_INDEX)).findings == []
 
 
 def test_row_with_invalid_frame_is_left_out_of_r03_r04_and_r05():
