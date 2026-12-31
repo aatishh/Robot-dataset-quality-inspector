@@ -169,6 +169,18 @@ def test_crash_after_saving_returns_2_and_says_the_reports_are_new(files, capsys
     assert "The new reports were saved" in errors and "No new report" not in errors
 
 
+def test_locked_summary_returns_2_and_keeps_both_old_reports(files, capsys, monkeypatch):
+    real_replace = Path.replace
+
+    def replace(self, target):
+        if Path(target).name == "summary.json":
+            raise PermissionError("summary.json is locked")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", replace)
+    assert_run_failed(files, capsys, files.options(), "summary.json is locked")
+
+
 def test_output_folder_that_is_a_file(files, capsys):
     files.reports.write_text("not a folder")
     assert cli.main(files.options()) == 2

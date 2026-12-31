@@ -73,6 +73,27 @@ def findings_to_csv(findings: list[Finding]) -> str:
     return text.getvalue()
 
 
+def put_back(path: Path, old_content: bytes | None) -> None:
+    """Undo a replaced file. None means there was no file before."""
+    if old_content is None:
+        path.unlink(missing_ok=True)
+    elif path.read_bytes() != old_content:
+        path.write_bytes(old_content)
+
+
+def swap_in_new_files(folder: Path, names: list[str]) -> None:
+    """Replace every file or none, so the reports in a folder always belong together."""
+    paths = [folder / name for name in names]
+    old_contents = [path.read_bytes() if path.exists() else None for path in paths]
+    try:
+        for path in paths:
+            path.with_name(f"{path.name}.tmp").replace(path)
+    except BaseException:  # any failure, including Ctrl+C
+        for path, old_content in zip(paths, old_contents):
+            put_back(path, old_content)
+        raise
+
+
 def replace_files(folder: Path, files: dict[str, str]) -> None:
     """Write temporary files first, so a failed run leaves the old reports as they were."""
     try:
@@ -80,8 +101,7 @@ def replace_files(folder: Path, files: dict[str, str]) -> None:
             if (folder / name).is_dir():
                 raise IsADirectoryError(f"{folder / name} is a folder")
             (folder / f"{name}.tmp").write_text(text, encoding="utf-8", newline="")
-        for name in files:
-            (folder / f"{name}.tmp").replace(folder / name)
+        swap_in_new_files(folder, list(files))
     finally:
         for name in files:
             (folder / f"{name}.tmp").unlink(missing_ok=True)

@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -159,6 +160,37 @@ def test_save_reports_creates_the_folder_and_both_files(tmp_path):
     save_reports(folder, [], {"rows_scanned": 3})
     assert sorted(path.name for path in folder.iterdir()) == ["quality_issues.csv", "summary.json"]
     assert json.loads((folder / "summary.json").read_text()) == {"rows_scanned": 3}
+
+
+def lock(monkeypatch, name):
+    """Make replacing one file fail, the way a locked file does."""
+    real_replace = Path.replace
+
+    def replace(self, target):
+        if Path(target).name == name:
+            raise PermissionError(f"{name} is locked")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", replace)
+
+
+@pytest.mark.parametrize("locked", ["quality_issues.csv", "summary.json"])
+def test_one_locked_file_keeps_both_old_reports(tmp_path, monkeypatch, locked):
+    (tmp_path / "quality_issues.csv").write_text("old csv")
+    (tmp_path / "summary.json").write_text("old summary")
+    lock(monkeypatch, locked)
+    with pytest.raises(ReportError, match="locked"):
+        save_reports(tmp_path, [], {})
+    assert {path.name: path.read_text() for path in tmp_path.iterdir()} == {
+        "quality_issues.csv": "old csv", "summary.json": "old summary",
+    }
+
+
+def test_failed_first_save_leaves_no_report_behind(tmp_path, monkeypatch):
+    lock(monkeypatch, "summary.json")
+    with pytest.raises(ReportError):
+        save_reports(tmp_path, [], {})
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_failed_save_keeps_the_old_csv_and_leaves_no_temporary_files(tmp_path):
