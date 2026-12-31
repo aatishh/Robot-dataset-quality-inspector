@@ -1,26 +1,14 @@
 """Print basic facts about the downloaded dataset. Reads only, runs no quality checks."""
 
-import json
 import sys
 from pathlib import Path
 
 import pandas as pd
 
+from src.loader import LoadError, load_metadata, load_table
+
 DATA_PATH = Path("data/raw/pusht.parquet")
 METADATA_PATH = Path("data/raw/info.json")
-FIX_HINT = "Run the download commands in README.md from the project folder, then try again."
-
-
-def load_metadata(path: Path) -> dict:
-    with path.open(encoding="utf-8") as file:
-        return json.load(file)
-
-
-def load_table(path: Path) -> pd.DataFrame:
-    table = pd.read_parquet(path)
-    if table.empty:
-        raise ValueError(f"{path} has no rows")
-    return table
 
 
 def print_heading(title: str) -> None:
@@ -86,12 +74,13 @@ def main() -> None:
         show_episodes(table)
         show_sample_vectors(table, metadata)
         show_missing_values(table)
-    except FileNotFoundError as error:
-        sys.exit(f"Error: file not found: {error}\n{FIX_HINT}")
+    except LoadError as error:
+        sys.exit(f"Error: {error}")
     except KeyError as error:
-        sys.exit(f"Error: expected field {error} is missing from the data or info.json.\n{FIX_HINT}")
-    except ValueError as error:
-        sys.exit(f"Error: a data file could not be read: {error}\n{FIX_HINT}")
+        sys.exit(
+            f"Error: expected field {error} is missing from the data or info.json.\n"
+            "Run the download commands in README.md from the project folder, then try again."
+        )
 
 
 if __name__ == "__main__":
