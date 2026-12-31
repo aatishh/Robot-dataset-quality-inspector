@@ -84,7 +84,7 @@ def main() -> None:
         show_sample_vectors(table, metadata)
         show_missing_values(table)
     except FileNotFoundError as error:
-        sys.exit(f"Error: file not found: {error.filename}\n{FIX_HINT}")
+        sys.exit(f"Error: file not found: {error}\n{FIX_HINT}")
     except KeyError as error:
         sys.exit(f"Error: expected field {error} is missing from the data or info.json.\n{FIX_HINT}")
     except ValueError as error:
