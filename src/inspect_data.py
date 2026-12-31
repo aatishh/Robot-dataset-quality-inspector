@@ -63,8 +63,11 @@ def show_sample_vectors(table: pd.DataFrame, metadata: dict) -> None:
     for column in ["action", "observation.state"]:
         sample = table[column].iloc[0]
         print(column)
-        print("  Value:", sample)
-        print("  Size in data:", len(sample))
+        if table[column].isna().iloc[0]:
+            print("  Value: missing (this cell is empty)")
+        else:
+            print("  Value:", sample)
+            print("  Size in data:", len(sample))
         print("  Shape in info.json:", metadata["features"][column]["shape"])
 
 
