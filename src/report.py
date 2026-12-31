@@ -1,9 +1,10 @@
-"""Turn the findings into quality_issues.csv and summary.json."""
+"""Turn the findings into quality_issues.csv and summary.json, and read saved reports back."""
 
 import csv
 import io
 import json
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -25,7 +26,15 @@ NOT_CHECKED = [
 
 
 class ReportError(Exception):
-    """The reports cannot be saved. The message tells the user how to fix it."""
+    """The reports cannot be saved or read. The message says why."""
+
+
+@dataclass
+class SavedReport:
+    csv_content: bytes
+    json_content: bytes
+    findings: pd.DataFrame
+    summary: dict
 
 
 def count_affected_frames(findings: list[Finding]) -> int:
@@ -117,3 +126,50 @@ def save_reports(folder: Path, findings: list[Finding], summary: dict) -> None:
             f"Could not save the reports in {folder}: {error}\n"
             "Choose another --output-dir, or check that the folder can be written to."
         ) from error
+
+
+def read_findings(content: bytes) -> pd.DataFrame:
+    """Read the CSV as text, except episode and frame, which become whole numbers or stay empty."""
+    findings = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
+    if list(findings.columns) != CSV_COLUMNS:
+        raise ValueError("the column names are not the expected ones")
+    for column in ["episode_index", "frame_index"]:
+        numbers = [int(text) if text else None for text in findings[column]]
+        findings[column] = pd.Series(numbers, dtype="Int64")
+    return findings
+
+
+def read_summary(content: bytes) -> dict:
+    summary = json.loads(content)
+    needed = {"rows_scanned", "unique_episodes", "findings_by_rule", "findings_by_severity", "validation_scope"}
+    if not isinstance(summary, dict) or not needed <= summary.keys():
+        raise ValueError("some totals are missing")
+    if not {"rules_run", "skipped", "settings"} <= summary["validation_scope"].keys():
+        raise ValueError("the validation scope is not complete")
+    return summary
+
+
+def read_reports(folder: Path) -> SavedReport:
+    contents = []
+    for name, read in [(CSV_NAME, read_findings), (SUMMARY_NAME, read_summary)]:
+        path = folder / name
+        if not path.is_file():
+            raise ReportError(f"Report not found: {path}")
+        try:
+            content = path.read_bytes()
+            contents.append((content, read(content)))
+        except (OSError, ValueError, OverflowError, AttributeError) as error:
+            raise ReportError(f"Could not read {path}: {error}") from error
+    (csv_content, findings), (json_content, summary) = contents
+    return SavedReport(csv_content, json_content, findings, summary)
+
+
+def find_mismatches(findings: pd.DataFrame, summary: dict) -> list[str]:
+    """Compare the counts in the CSV with the counts in the summary."""
+    mismatches = []
+    for column, key in [("rule_id", "findings_by_rule"), ("severity", "findings_by_severity")]:
+        in_csv, in_summary = Counter(findings[column]), Counter(summary[key])
+        for name in sorted(in_csv.keys() | in_summary.keys()):
+            if in_csv[name] != in_summary[name]:
+                mismatches.append(f"{name}: {CSV_NAME} has {in_csv[name]}, {SUMMARY_NAME} has {in_summary[name]}")
+    return mismatches
