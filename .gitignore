@@ -8,5 +8,8 @@ __pycache__/
 data/raw/*
 !data/raw/.gitkeep
 
+# Copies with problems added on purpose (made by tests/check_corrupted_data.py)
+data/corrupted/
+
 # macOS
 .DS_Store
