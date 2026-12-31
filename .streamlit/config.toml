@@ -1,0 +1,14 @@
+[server]
+# Only this computer can open the dashboard.
+address = "localhost"
+# Start without asking for an email address in the terminal.
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
