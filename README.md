@@ -32,8 +32,8 @@ cd robot-dataset-quality-inspector
 
 You need Python 3.12 or newer. Check yours with `python3 --version`. If it is older,
 such as the Python that comes with a Mac, install a newer one and use its name, such
-as `python3.14`, in the first command. Tested with Python 3.14.0 on macOS (Apple
-silicon).
+as `python3.14`, instead of `python3` in the `venv` command. Tested with Python 3.14.0
+on macOS (Apple silicon).
 
 Run every command in this file from the project folder.
 
@@ -43,9 +43,9 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-If the first command fails with an `ensurepip` error, your Python may be a shortcut
+If the `venv` command fails with an `ensurepip` error, your Python may be a shortcut
 to another location (this happens with some `uv` installs). Use its real path, then
-continue with the second command:
+continue with the `source` command:
 
 ```sh
 rm -rf .venv
