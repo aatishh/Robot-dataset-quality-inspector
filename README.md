@@ -179,6 +179,11 @@ is perfect.
 - `action` and `observation.state` must be flat lists, with a shape such as `[2]`.
 - The dashboard shows the three reports in this project, not any report you choose.
 
+## License
+
+The code in this project is by Satwik Tiwari, under the MIT license in
+[LICENSE](LICENSE). The dataset is not part of it and has its own credit below.
+
 ## Dataset credit
 
 PushT, published by LeRobot at https://huggingface.co/datasets/lerobot/pusht under the
