@@ -25,6 +25,11 @@ shows the saved reports in a dashboard. It never changes the source data.
 
 ## Install
 
+```sh
+git clone https://github.com/aatishh/robot-dataset-quality-inspector.git
+cd robot-dataset-quality-inspector
+```
+
 You need Python 3.12 or newer. Check yours with `python3 --version`. If it is older,
 such as the Python that comes with a Mac, install a newer one and use its name, such
 as `python3.14`, in the first command. Tested with Python 3.14.0 on macOS (Apple
@@ -130,7 +135,7 @@ needs these copies for the plots of the corrupted reports.
 ## Open the dashboard
 
 ```sh
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 Your browser opens http://localhost:8501. Only your own computer can open the page.
